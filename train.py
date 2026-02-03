@@ -21,11 +21,14 @@ def train(config, generator, discriminator, kp_detector, checkpoint, log_dir, da
     optimizer_kp_detector = torch.optim.Adam(kp_detector.parameters(), lr=train_params['lr_kp_detector'], betas=(0.5, 0.999))
 
     if checkpoint is not None:
+        print(f"Loading checkpoint 😻: {checkpoint}")
         start_epoch = Logger.load_cpk(checkpoint, generator, discriminator, kp_detector,
                                       optimizer_generator, optimizer_discriminator,
                                       None if train_params['lr_kp_detector'] == 0 else optimizer_kp_detector)
+        print(f"Resuming from epoch 😘: {start_epoch}")
     else:
         start_epoch = 0
+        print(f"Starting from zero 💋")
 
     scheduler_generator = MultiStepLR(optimizer_generator, train_params['epoch_milestones'], gamma=0.1,
                                       last_epoch=start_epoch - 1)
@@ -48,7 +51,24 @@ def train(config, generator, discriminator, kp_detector, checkpoint, log_dir, da
     with Logger(log_dir=log_dir, visualizer_params=config['visualizer_params'], checkpoint_freq=train_params['checkpoint_freq']) as logger:
         for epoch in trange(start_epoch, train_params['num_epochs']):
             for x in dataloader:
+                x['source'] = x['source'].to(device_ids[0])
+
+                        # Stack driving frames and move to device
+                x['driving'] = [torch.stack(frames) if isinstance(frames, list) else frames for frames in x['driving']]
+                x['driving'] = torch.stack(x['driving'], dim=0).to(device_ids[0])
+
+                # Reshape driving to merge batch and time dims
+                B, C, H, W = x['source'].shape
+                _, T, _, _, _ = x['driving'].shape  # driving is [B, T, C, H, W]
+
+                # Repeat source frames to match driving frames in batch dimension
+                x['source'] = x['source'].unsqueeze(1).repeat(1, T, 1, 1, 1).view(B * T, C, H, W)
+
+                # Now reshape driving frames as before
+                x['driving'] = x['driving'].view(B * T, C, H, W)
+
                 losses_generator, generated = generator_full(x)
+
 
                 loss_values = [val.mean() for val in losses_generator.values()]
                 loss = sum(loss_values)

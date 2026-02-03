@@ -1,0 +1,76 @@
+dataset_params:
+  root_dir: "E:\\First\\testdataset"
+  frame_shape: [224, 224, 3]
+  id_sampling: True
+  augmentation_params: {} 
+
+model_params:
+  generator_params:
+    num_kp: 10
+    block_expansion: 64
+    max_features: 256
+    num_down_blocks: 3
+    num_bottleneck_blocks: 6
+    num_channels: 3
+
+  discriminator_params:
+    scales: [1]
+    block_expansion: 64
+    max_features: 256
+    num_blocks: 4
+
+  kp_detector_params:
+    num_kp: 10
+    block_expansion: 64
+    max_features: 256
+    num_channels: 3
+    num_blocks: 5
+    temperature: 0.1
+    estimate_jacobian: True
+
+  common_params:
+    num_kp: 10
+    num_channels: 3
+    estimate_jacobian: True
+
+
+train_params:
+  num_epochs: 300
+  epoch_milestones: [60, 90]
+  batch_size: 4
+  num_workers: 4
+  lr_generator: 0.0002
+  lr_discriminator: 0.0002
+  lr_kp_detector: 0.0002  
+  num_repeats: 1  
+  checkpoint_freq: 3
+  scales: [1]
+  transform_params:
+    sigma_affine: 0.05
+    sigma_tps: 0.005
+    points_tps: 5
+  loss_weights:
+    generator_gan: 0
+    discriminator_gan: 1
+    feature_matching: [10, 10, 10, 10]
+    perceptual: [10, 10, 10, 10, 10]
+    equivariance_value: 10
+    equivariance_jacobian: 10
+  log_dir: "E:\\FIRST\\logs"
+
+reconstruction_params:
+  num_videos: 1000
+  format: '.mp4'
+
+animate_params:
+  num_pairs: 50
+  format: '.mp4'
+  normalization_params:
+    adapt_movement_scale: False
+    use_relative_movement: True
+    use_relative_jacobian: True
+
+visualizer_params:
+  kp_size: 5
+  draw_border: True
+  colormap: 'gist_rainbow'
